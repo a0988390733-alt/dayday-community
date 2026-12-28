@@ -17,13 +17,17 @@ function fail(){document.body.innerHTML='';var p=document.createElement('p');p.s
 var m=/[#&]k=([0-9a-fA-F]{32})(?![0-9a-zA-Z])/.exec(location.hash)||/[?&]k=([0-9a-fA-F]{32})(?![0-9a-zA-Z])/.exec(location.search);
 var C=window.crypto,S=C&&C.subtle;
 if(!m||!S||!window.Uint8Array||!window.atob){fail();return;}
+var V="949aba17d05a",HT=/^http/.test(location.protocol);
+function fresh(){if(!HT)return;try{var q=new XMLHttpRequest();q.open('GET','v.txt?'+(new Date()).getTime(),true);q.timeout=8000;q.onload=function(){var t=String(q.responseText).replace(/\s/g,'');
+if(q.status!==200||!/^[0-9a-f]{12}$/.test(t)||t===V||location.search.indexOf('v='+t)>=0)return;history.replaceState(history.state,'',location.pathname+'?v='+t+'#k='+m[1]);location.reload();};q.send();}catch(e){}}
+fresh();document.addEventListener('visibilitychange',function(){if(!document.hidden)fresh();});window.addEventListener('pageshow',function(e){if(e.persisted)fresh();});
 function hex(h){var a=new Uint8Array(16);for(var i=0;i < 16;i++)a[i]=parseInt(h.substr(i*2,2),16);return a;}
 function utf8(u){if(window.TextDecoder)return new TextDecoder('utf-8').decode(u);var s='',i,n=8192;for(i=0;i < u.length;i+=n)s+=String.fromCharCode.apply(null,u.subarray(i,i+n));return decodeURIComponent(escape(s));}
 function show(buf){var o=JSON.parse(utf8(new Uint8Array(buf)));var st=document.createElement('style');st.appendChild(document.createTextNode(o.c));document.getElementsByTagName('head')[0].appendChild(st);document.body.innerHTML=o.b;var sc=document.createElement('script');sc.text=o.j;document.body.appendChild(sc);}
 try{
 var b=atob(D),a=new Uint8Array(b.length);for(var i=0;i < b.length;i++)a[i]=b.charCodeAt(i);
 S.importKey('raw',hex(m[1]),{name:'AES-GCM'},false,['decrypt']).then(function(k){
-window.__ccLoad=function(u){return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open('GET',u,true);x.responseType='arraybuffer';x.timeout=30000;
+window.__ccLoad=function(u){return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open('GET',HT?u+'?v='+V:u,true);x.responseType='arraybuffer';x.timeout=30000;
 x.onload=function(){var r=x.response;if((x.status===200||x.status===0)&&r&&r.byteLength>28){var c=new Uint8Array(r);S.decrypt({name:'AES-GCM',iv:c.subarray(0,12),tagLength:128},k,c.subarray(12)).then(function(o){res(utf8(new Uint8Array(o)));},rej);}else rej();};
 x.onerror=rej;x.ontimeout=rej;x.send();});};
 return S.decrypt({name:'AES-GCM',iv:a.subarray(0,12),tagLength:128},k,a.subarray(12));}).then(function(buf){try{show(buf);}catch(e){fail();}},fail);
